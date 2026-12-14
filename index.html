@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#070b14" />
+  <title>BAC 2027 STUDIO — منصة المرافقة الأكاديمية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <!-- مكتبات Firebase للمصادقة والتخزين السحابي -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --bg:#070b14; --surf:#0e1525; --elev:#141e33; --cell:#090f1c;
+      --acc:#38bdf8; --acc2:#818cf8; --acc-s:rgba(56,189,248,.1);
+      --led-c:rgba(56,189,248,.38); --led-e:rgba(16,185,129,.38);
+      --led-a:rgba(245,158,11,.38); --led-i:rgba(129,140,248,.38);
+      --ok:#10b981; --ok-s:rgba(16,185,129,.11);
+      --warn:#f59e0b; --warn-s:rgba(245,158,11,.11);
+      --txt:#f8fafc; --sub:#94a3b8; --mut:#64748b;
+      --bdr:rgba(148,163,184,.15); --glass:rgba(14,21,37,.84);
+    }
+    body[data-theme="midnight"] {
+      --bg:#04070f; --surf:#091020; --elev:#0f1930; --cell:#060b16;
+      --acc:#22d3ee; --led-c:rgba(34,211,238,.44); --ok:#34d399; --led-e:rgba(52,211,153,.44);
+    }
+    body[data-theme="light"] {
+      --bg:#f4f7fb; --surf:#ffffff; --elev:#f8fafc; --cell:#f1f5f9;
+      --acc:#0284c7; --acc2:#4f46e5; --acc-s:rgba(2,132,199,.08);
+      --led-c:rgba(2,132,199,.28); --led-e:rgba(5,150,105,.28);
+      --led-a:rgba(217,119,6,.28); --led-i:rgba(79,70,229,.28);
+      --ok:#059669; --ok-s:rgba(5,150,105,.09); --warn:#d97706; --warn-s:rgba(217,119,6,.09);
+      --txt:#0f172a; --sub:#475569; --mut:#64748b; --bdr:rgba(15,23,42,.1); --glass:rgba(255,255,255,.9);
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;font-family:'Tajawal',system-ui,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:92px;line-height:1.65;letter-spacing:.08px}
+    .mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+    .ltr-iso{direction:ltr;unicode-bidi:isolate;display:inline-block}
+    header.topbar{position:sticky;top:0;z-index:70;background:var(--glass);backdrop-filter:blur(14px);border-bottom:1px solid var(--bdr)}
+    .topbar-in{max-width:1060px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo-box{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.95rem}
+    .tag-pro{font-size:.66rem;padding:2px 8px;border-radius:999px;background:var(--acc-s);color:var(--acc);border:1px solid var(--led-c);font-weight:700}
+    .ctrl-sel{width:auto;margin:0;padding:6px 10px;border-radius:9px;background:var(--surf);color:var(--txt);border:1px solid var(--led-c);font-size:.78rem;font-weight:700}
+    main{max-width:1060px;margin:0 auto;padding:16px}
+    .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+    @media(max-width:650px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+    .kpi{background:var(--surf);border:1px solid var(--bdr);border-top:2px solid var(--led-c);border-radius:13px;padding:12px}
+    .kpi.ok{border-top-color:var(--led-e)} .kpi.in{border-top-color:var(--led-i)}
+    .kpi-lbl{font-size:.75rem;color:var(--sub)} .kpi-val{font-size:1.3rem;font-weight:800;color:var(--acc)} .kpi.ok .kpi-val{color:var(--ok)}
+    .tab{display:none} .tab.active{display:block;animation:fade .18s ease}
+    @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+    .card{background:var(--surf);border:1px solid var(--bdr);border-radius:16px;padding:16px;margin-bottom:14px}
+    .card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+    .h2{margin:0;font-size:1.03rem;font-weight:800} .sub{margin:0 0 11px;font-size:.83rem;color:var(--sub)}
+    .frame{background:var(--cell);border:1px solid var(--led-c);border-radius:12px;padding:12px 13px;margin-bottom:9px}
+    .frame.em{border-color:var(--led-e)} .frame.am{border-color:var(--led-a)} .frame.in{border-color:var(--led-i)}
+    .frame.done{border-color:var(--led-e);background:var(--ok-s)} .frame.done .t-txt{text-decoration:line-through;color:var(--mut)}
+    button{font-family:inherit;cursor:pointer;border:none;border-radius:9px;font-weight:700;transition:.15s}
+    .btn-a{background:var(--acc);color:#06101c;padding:8px 14px;font-size:.83rem}
+    .btn-e{background:var(--ok);color:#04150e;padding:8px 14px;font-size:.83rem}
+    .chip{background:var(--cell);color:var(--sub);border:1px solid var(--bdr);padding:6px 12px;font-size:.78rem;border-radius:999px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+    .chip.active{background:var(--acc-s);border-color:var(--led-c);color:var(--acc)}
+    .btn-del{background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(248,113,113,.3);padding:4px 8px;font-size:.74rem}
+    .row-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:5px;margin-bottom:10px}
+    input,select,textarea{width:100%;background:var(--cell);border:1px solid var(--led-c);color:var(--txt);border-radius:9px;padding:9px 11px;font-family:inherit;font-size:.87rem;margin-bottom:9px}
+    .p-track{background:var(--cell);border:1px solid var(--led-e);border-radius:999px;height:8px;overflow:hidden;margin-bottom:11px}
+    .p-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--acc),var(--ok));transition:width .25s}
+    .cd-shell{background:var(--cell);border:1px solid var(--led-c);border-radius:999px;height:14px;overflow:hidden;margin:12px auto 6px;max-width:420px;padding:2px}
+    .cd-bar{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#0284c7,#38bdf8,#7dd3fc);box-shadow:0 0 12px rgba(56,189,248,.5);transition:width .35s linear,background .25s}
+    .cd-bar.brk{background:linear-gradient(90deg,#059669,#10b981,#6ee7b7);box-shadow:0 0 12px rgba(16,185,129,.5)}
+    .chk{width:20px;height:20px;min-width:20px;border-radius:6px;border:1.5px solid var(--acc);display:flex;align-items:center;justify-content:center;margin-top:2px;cursor:pointer;color:#06101c;font-weight:900;font-size:.78rem}
+    .frame.done .chk{background:var(--ok);border-color:var(--ok)}
+    .bdg{font-size:.7rem;padding:2px 8px;border-radius:999px;font-weight:700}
+    .bdg-c{background:var(--warn-s);color:var(--warn);border:1px solid var(--led-a)}
+    .bdg-n{background:var(--acc-s);color:var(--acc);border:1px solid var(--led-c)}
+    .bdg-l{background:var(--ok-s);color:var(--ok);border:1px solid var(--led-e)}
+    .math-box{background:var(--cell);border:1px solid var(--led-c);border-radius:9px;padding:11px;margin:8px 0;overflow-x:auto;direction:ltr;unicode-bidi:isolate;text-align:left}
+    .sol-box{display:none;background:var(--ok-s);border:1px solid var(--led-e);border-radius:9px;padding:11px;margin-top:8px;font-size:.87rem}
+    .sol-box.open{display:block}
+    .flip-box{background:var(--cell);border:1px solid var(--led-c);border-radius:13px;padding:22px 15px;min-height:180px;display:flex;flex-direction:column;justify-content:center;text-align:center;cursor:pointer;margin:9px 0 11px}
+    .flip-back{display:none;margin-top:11px;padding-top:11px;border-top:1px dashed var(--led-e);color:var(--ok);text-align:start}
+    .flip-box.flipped .flip-back{display:block}
+    .ring{width:190px;height:190px;border-radius:50%;border:4px solid var(--acc);margin:10px auto 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--cell)}
+    .ring.brk{border-color:var(--ok)}
+    .arch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+    .pdf-slot{background:var(--surf);border:1px solid var(--bdr);border-radius:9px;padding:7px 9px;margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap;font-size:.78rem}
+    .pdf-slot.up{border-color:var(--led-e);background:var(--ok-s)}
+    .bac-live-box{background:linear-gradient(135deg,var(--cell),var(--elev));border:1px solid var(--led-c);border-radius:14px;padding:14px;margin-bottom:12px}
+    .bac-units-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+    @media(max-width:520px){.bac-units-grid{grid-template-columns:repeat(2,1fr)}}
+    .bac-unit-cell{background:var(--surf);border:1px solid var(--led-i);border-radius:11px;padding:9px 6px;text-align:center}
+    .bac-unit-num{font-size:1.35rem;font-weight:800;color:var(--acc)}
+    .bac-unit-lbl{font-size:.72rem;color:var(--sub)}
+    .cal-month-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+    .cal-days-7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center}
+    .cal-dow{font-size:.68rem;color:var(--mut);font-weight:700;padding:3px 0}
+    .cal-day{padding:6px 2px;border-radius:8px;font-size:.76rem;border:1px solid transparent;background:var(--surf)}
+    .cal-day.study-day{border-color:var(--led-c);color:var(--txt)}
+    .cal-day.off-day{border-color:var(--led-e);background:var(--ok-s);color:var(--ok);font-weight:700}
+    .cal-day.holiday-day{border-color:var(--led-a);background:var(--warn-s);color:var(--warn);font-weight:800}
+    .cal-day.today-mark{outline:2px solid var(--acc);font-weight:800}
+    .auth-modal{position:fixed;inset:0;background:rgba(4,7,15,.86);backdrop-filter:blur(10px);z-index:250;display:none;align-items:center;justify-content:center;padding:16px}
+    .auth-modal.open{display:flex}
+    .auth-card{background:var(--surf);border:1px solid var(--led-c);border-radius:18px;padding:20px;width:100%;max-width:410px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+    nav.dock{position:fixed;bottom:8px;left:10px;right:10px;max-width:1060px;margin:0 auto;height:62px;background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--led-c);border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;overflow-x:auto;justify-content:space-around;align-items:center;z-index:100;padding:4px;gap:2px}
+    .dock-btn{background:transparent;color:var(--sub);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.64rem;font-weight:700;padding:4px 7px;border-radius:11px;min-width:60px;height:50px;flex-shrink:0}
+    .dock-btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .dock-btn.active{color:var(--acc);background:var(--acc-s);border:1px solid var(--led-c)}
+    .toast{position:fixed;top:66px;left:50%;transform:translateX(-50%);background:var(--ok);color:#04150e;font-weight:800;padding:7px 16px;border-radius:999px;font-size:.82rem;z-index:300;display:none}
+  </style>
+</head>
+<body data-theme="dark">
+  <header class="topbar">
+    <div class="topbar-in">
+      <div class="brand">
+        <div class="logo-box mono">B27</div>
+        <div>
+          <div style="font-weight:800;font-size:1rem;display:flex;align-items:center;gap:7px">
+            <span data-i18n="appTitle">منصة المرافقة الأكاديمية</span>
+            <span class="tag-pro">BAC 2027 • MATH</span>
+          </div>
+          <div style="font-size:.74rem;color:var(--sub)" id="sync-status-line">💾 تخزين محلي جاهز • اضغط على الحساب للمزامنة السحابية</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <button class="chip active" id="auth-header-btn" onclick="openAuthModal()">👤 حسابي / دخول</button>
+        <select id="lang-select" class="ctrl-sel" onchange="changeLanguage(this.value)">
+          <option value="ar">🇩🇿 العربية</option>
+          <option value="fr">🇫🇷 Français</option>
+          <option value="en">🇬🇧 English</option>
+        </select>
+        <select id="theme-select" class="ctrl-sel" onchange="changeTheme(this.value)">
+          <option value="dark">🌙 داكن</option>
+          <option value="midnight">🌌 ليلي عميق</option>
+          <option value="light">☀️ نهاري</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <div id="auth-modal" class="auth-modal">
+    <div class="auth-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 class="h2">🔐 حساب المزامنة السحابية</h3>
+        <button class="btn-del" onclick="closeAuthModal()">✕</button>
+      </div>
+      <p class="sub" style="margin-bottom:10px">ادخل باسم المستخدم وكلمة السر لمزامنة مهامك وبطاقاتك تلقائياً بين الحاسوب والهاتف.</p>
+      <div id="auth-logged-in-box" style="display:none" class="frame em">
+        <div style="font-weight:800;margin-bottom:6px">مرحباً، <span id="active-username-label" style="color:var(--ok)"></span></div>
+        <div style="font-size:.78rem;color:var(--sub);margin-bottom:10px">بياناتك محمية ومربوطة بحسابك السحابي الخاص.</div>
+        <div style="display:flex;gap:7px">
+          <button class="btn-a" style="flex:1" onclick="syncNowManual()">☁️ مزامنة الآن</button>
+          <button class="btn-del" style="padding:8px 12px" onclick="logoutCloudUser()">تسجيل الخروج</button>
+        </div>
+      </div>
+      <div id="auth-form-box">
+        <input type="text" id="auth-username" placeholder="اسم المستخدم (مثال: ahmed_bac27)" autocomplete="username" />
+        <input type="password" id="auth-password" placeholder="كلمة السر (6 أحرف أو أرقام على الأقل)" autocomplete="current-password" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:4px">
+          <button class="btn-a" onclick="loginCloudUser()">تسجيل الدخول</button>
+          <button class="btn-e" onclick="registerCloudUser()">إنشاء حساب جديد</button>
+        </div>
+        <button class="chip" style="width:100%;justify-content:center;border-radius:9px;margin-top:8px" onclick="closeAuthModal()">الاستمرار محلياً دون حساب</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <input type="file" id="hidden-pdf-input" accept="application/pdf" style="display:none" onchange="handlePdfSelected(event)" />
+
+  <main>
+    <div class="kpi-grid">
+      <div class="kpi ok"><div class="kpi-lbl" data-i18n="kpiDaily">إنجاز اليوم المحدد</div><div class="kpi-val mono" id="kpi-daily">0%</div></div>
+      <div class="kpi"><div class="kpi-lbl" data-i18n="kpiEx">التمارين المتقنة</div><div class="kpi-val mono" id="kpi-ex">0/0</div></div>
+      <div class="kpi in"><div class="kpi-lbl" data-i18n="kpiFc">البطاقات المحفوظة</div><div class="kpi-val mono" id="kpi-fc">0/0</div></div>
+      <div class="kpi"><div class="kpi-lbl" data-i18n="kpiMins">دقائق التركيز</div><div class="kpi-val mono" id="kpi-mins">0m</div></div>
+    </div>
+
+    <section id="tab-schedule" class="tab active">
+      <div class="card">
+        <div class="card-top">
+          <h2 class="h2" data-i18n="schedTitle">البرنامج اليومي حسب التاريخ</h2>
+          <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
+            <input type="date" id="schedule-date-picker" class="ctrl-sel mono" onchange="onDateChange(this.value)" />
+            <button class="btn-a" onclick="toggleBox('add-task-form')" data-i18n="addTaskBtn">+ مهمة جديدة</button>
+          </div>
+        </div>
+        <p class="sub" data-i18n="schedSub">يُحفظ كل يوم بتاريخه دون مسح الأيام السابقة • الأحد–الخميس وعطلة الشتاء.</p>
+        <div class="p-track"><div id="daily-progress" class="p-fill"></div></div>
+        <div class="row-scroll" id="day-selector">
+          <button class="chip active" data-day="school">أيام الدراسة (الأحد–الخميس)</button>
+          <button class="chip" data-day="winter">العطلة الشتوية</button>
+          <button class="chip" data-day="weekend">الجمعة والسبت</button>
+        </div>
+        <div id="add-task-form" class="frame" style="display:none">
+          <input type="text" id="new-task-title" placeholder="عنوان المهمة الدراسية..." />
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px">
+            <input type="text" id="new-task-time" placeholder="19:00 - 19:50" />
+            <select id="new-task-track">
+              <option value="catchup">مسار الاستدراك</option>
+              <option value="current">البرنامج الحالي</option>
+              <option value="light">مراجعة خفيفة (17:30)</option>
+            </select>
+            <select id="new-task-subj">
+              <option value="math">الرياضيات</option><option value="phys">الفيزياء</option><option value="sci">العلوم الطبيعية</option>
+              <option value="hist">التاريخ والجغرافيا</option><option value="phil">الفلسفة</option><option value="eng">الإنجليزية</option>
+              <option value="fr">الفرنسية</option><option value="ar">العربية</option><option value="isl">الإسلامية</option>
+            </select>
+          </div>
+          <button class="btn-a" style="width:100%" onclick="saveTaskForm()">حفظ المهمة</button>
+        </div>
+        <div id="tasks-container"></div>
+      </div>
+    </section>
+
+    <section id="tab-exercises" class="tab">
+      <div class="card">
+        <div class="card-top">
+          <h2 class="h2" data-i18n="exTitle">التمارين التطبيقية (منهج Bacevolution)</h2>
+          <button class="btn-a" onclick="toggleBox('add-exercise-form')">+ تمرين / ملاحظة</button>
+        </div>
+        <p class="sub" data-i18n="exSub">إتقان الأساسيات قبل المركب • عرض معزول الاتجاه عبر KaTeX وحفظ الملاحظات.</p>
+        <div class="row-scroll" id="exercise-filter">
+          <button class="chip active" data-topic="all">الكل</button>
+          <button class="chip" data-topic="exp_ln">الدوال الأسية و ln</button>
+          <button class="chip" data-topic="seq">المتتاليات</button>
+          <button class="chip" data-topic="int">الأصلية والتكامل</button>
+          <button class="chip" data-topic="phys">القذيفة والسقوط</button>
+        </div>
+        <div id="add-exercise-form" class="frame" style="display:none">
+          <input type="text" id="new-ex-title" placeholder="عنوان التمرين..." />
+          <select id="new-ex-topic">
+            <option value="exp_ln">الدوال الأسية و ln</option><option value="seq">المتتاليات</option>
+            <option value="int">الأصلية والتكامل</option><option value="phys">القذيفة والسقوط</option>
+          </select>
+          <input type="text" id="new-ex-stmt" placeholder="نص التمرين..." />
+          <input type="text" id="new-ex-math" class="ltr-iso" placeholder="LaTeX e.g. \int_0^1 e^x\,dx" />
+          <input type="text" id="new-ex-sol" placeholder="خطوات الحل والملاحظات..." />
+          <button class="btn-a" style="width:100%" onclick="addExercise()">حفظ التمرين</button>
+        </div>
+      </div>
+      <div id="exercises-container"></div>
+    </section>
+
+    <section id="tab-flashcards" class="tab">
+      <div class="card">
+        <div class="card-top">
+          <h2 class="h2" data-i18n="fcTitle">بطاقات الفلاش كارد والمراجعة المتباعدة</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn-a" onclick="toggleBox('add-card-form')">+ بطاقة</button>
+            <button class="chip active" id="btn-view-list" onclick="setFlashView('list')">قائمة</button>
+            <button class="chip" id="btn-view-flip" onclick="setFlashView('flip')">قلب</button>
+          </div>
+        </div>
+        <input type="text" id="fc-search" placeholder="ابحث في المصطلحات، التواريخ، المنهجية، واللغات..." oninput="renderFlashcardsArea()" />
+        <div class="row-scroll" id="flashcard-filter">
+          <button class="chip active" data-subj="all">الكل</button>
+          <button class="chip" data-subj="sci">العلوم الطبيعية</button>
+          <button class="chip" data-subj="hist">التاريخ والجغرافيا</button>
+          <button class="chip" data-subj="phil">الفلسفة</button>
+          <button class="chip" data-subj="eng">الإنجليزية</button>
+          <button class="chip" data-subj="fr">الفرنسية</button>
+        </div>
+        <div id="add-card-form" class="frame" style="display:none">
+          <select id="new-fc-subj">
+            <option value="hist">التاريخ والجغرافيا</option><option value="phil">الفلسفة</option>
+            <option value="sci">العلوم الطبيعية</option><option value="eng">الإنجليزية</option><option value="fr">الفرنسية</option>
+          </select>
+          <input type="text" id="new-fc-q" placeholder="الوجه الأمامي..." />
+          <input type="text" id="new-fc-a" placeholder="الوجه الخلفي..." />
+          <button class="btn-a" style="width:100%" onclick="addFlashcard()">حفظ البطاقة</button>
+        </div>
+        <div id="fc-list-view"></div>
+        <div id="fc-flip-view" style="display:none">
+          <div id="flashcard-box" class="flip-box" onclick="this.classList.toggle('flipped')">
+            <div style="font-size:.76rem;color:var(--acc);font-weight:700" id="fc-subject"></div>
+            <div style="font-size:1.1rem;font-weight:800;margin-top:6px" id="fc-question"></div>
+            <div style="font-size:.75rem;color:var(--mut);margin-top:8px" id="fc-counter"></div>
+            <div class="flip-back" id="fc-answer"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+            <button class="chip" style="border-radius:9px;justify-content:center" onclick="rateCard('again')">صعب (1ي)</button>
+            <button class="chip" style="border-radius:9px;justify-content:center" onclick="rateCard('good')">جيد (3ي)</button>
+            <button class="btn-e" onclick="rateCard('easy')">متقن (7ي)</button>
+            <button class="btn-a" onclick="nextCard()">التالي</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-resources" class="tab">
+      <div class="card">
+        <div class="card-top">
+          <h2 class="h2" data-i18n="resTitle">مراجع الدروس المنفصلة والمفصلة (جميع المواد)</h2>
+          <button class="btn-a" onclick="toggleBox('add-resource-form')">+ إضافة درس</button>
+        </div>
+        <p class="sub" data-i18n="resSub">كل درس من البرنامج السنوي في خانة مستقلة مع تفاصيله ورابط المشاهدة.</p>
+        <div class="row-scroll" id="res-subject-filter">
+          <button class="chip active" data-rsubj="all">كل المواد</button>
+          <button class="chip" data-rsubj="math">الرياضيات (7)</button>
+          <button class="chip" data-rsubj="phys">الفيزياء (6)</button>
+          <button class="chip" data-rsubj="sci">العلوم (2)</button>
+          <button class="chip" data-rsubj="ar">العربية (3)</button>
+          <button class="chip" data-rsubj="fr">الفرنسية (2)</button>
+          <button class="chip" data-rsubj="eng">الإنجليزية (2)</button>
+          <button class="chip" data-rsubj="hist">الاجتماعيات (2)</button>
+          <button class="chip" data-rsubj="isl">الإسلامية (2)</button>
+          <button class="chip" data-rsubj="phil">الفلسفة (2)</button>
+        </div>
+        <div id="add-resource-form" class="frame" style="display:none">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+            <select id="res-subj">
+              <option value="math">الرياضيات</option><option value="phys">الفيزياء</option><option value="sci">العلوم</option>
+              <option value="ar">العربية</option><option value="fr">الفرنسية</option><option value="eng">الإنجليزية</option>
+              <option value="hist">الاجتماعيات</option><option value="isl">الإسلامية</option><option value="phil">الفلسفة</option>
+            </select>
+            <input type="text" id="res-lesson" placeholder="عنوان الدرس..." />
+          </div>
+          <input type="text" id="res-teacher" placeholder="الأستاذ / القناة..." />
+          <input type="text" id="res-details" placeholder="تفاصيل الدرس..." />
+          <input type="text" id="res-url" placeholder="رابط الفيديو (اختياري)" />
+          <button class="btn-a" style="width:100%" onclick="addResource()">حفظ الدرس</button>
+        </div>
+        <div id="resources-container"></div>
+      </div>
+    </section>
+
+    <section id="tab-curriculum" class="tab">
+      <div class="card">
+        <div class="card-top">
+          <h2 class="h2" data-i18n="currTitle">متابعة البرنامج السنوي الكامل (شعبة رياضيات)</h2>
+          <span class="bdg bdg-n mono" id="curr-overall-pct">0%</span>
+        </div>
+        <div class="p-track"><div id="curr-overall-bar" class="p-fill"></div></div>
+        <div class="row-scroll" id="curr-subject-filter">
+          <button class="chip active" data-csubj="all">كل المواد</button>
+          <button class="chip" data-csubj="math">الرياضيات (7)</button>
+          <button class="chip" data-csubj="phys">الفيزياء (6)</button>
+          <button class="chip" data-csubj="sci">العلوم (2)</button>
+          <button class="chip" data-csubj="ar">العربية (3)</button>
+          <button class="chip" data-csubj="fr">الفرنسية (2)</button>
+          <button class="chip" data-csubj="eng">الإنجليزية (2)</button>
+          <button class="chip" data-csubj="hist">الاجتماعيات (2)</button>
+          <button class="chip" data-csubj="isl">الإسلامية (2)</button>
+          <button class="chip" data-csubj="phil">الفلسفة (2)</button>
+        </div>
+        <div id="curr-subject-progress-list"></div>
+      </div>
+      <div id="curriculum-lessons-container"></div>
+    </section>
+
+    <section id="tab-bac-archive" class="tab">
+      <div class="card">
+        <div class="card-top"><h2 class="h2" data-i18n="bacTitle">أرشيف البكالوريا (2008 – 2026) — ملفات PDF</h2></div>
+        <p class="sub" data-i18n="bacSub">ارفع ملفات PDF للموضوع 1 والموضوع 2 والتصحيح النموذجي لكل سنة ومادة وافتحها محلياً.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px">
+          <select id="bac-stream-select" onchange="renderBacArchive()">
+            <option value="math">شعبة رياضيات</option>
+            <option value="exp_sci">شعبة علوم تجريبية</option>
+            <option value="tech_math">شعبة تقني رياضي</option>
+          </select>
+          <select id="bac-subject-select" onchange="renderBacArchive()">
+            <option value="الرياضيات">الرياضيات</option>
+            <option value="العلوم الفيزيائية">العلوم الفيزيائية</option>
+            <option value="علوم الطبيعة والحياة">علوم الطبيعة والحياة</option>
+            <option value="التاريخ والجغرافيا">التاريخ والجغرافيا</option>
+            <option value="الفلسفة">الفلسفة</option>
+            <option value="اللغة الإنجليزية">اللغة الإنجليزية</option>
+            <option value="اللغة الفرنسية">اللغة الفرنسية</option>
+            <option value="اللغة العربية وآدابها">اللغة العربية وآدابها</option>
+            <option value="العلوم الإسلامية">العلوم الإسلامية</option>
+          </select>
+        </div>
+        <div class="row-scroll">
+          <button class="chip active" id="era-all" onclick="setBacEra('all',this)">الكل (2008–2026)</button>
+          <button class="chip" id="era-recent" onclick="setBacEra('recent',this)">2019–2026</button>
+          <button class="chip" id="era-mid" onclick="setBacEra('mid',this)">2014–2018</button>
+          <button class="chip" id="era-early" onclick="setBacEra('early',this)">2008–2013</button>
+        </div>
+      </div>
+      <div id="bac-archive-container" class="arch-grid"></div>
+    </section>
+
+    <section id="tab-calendar" class="tab">
+      <div class="card">
+        <div class="card-top">
+          <h2 class="h2" data-i18n="calTitle">تقويم أيام الدراسة والعطل (القرار الوزاري — الجزائر)</h2>
+          <span class="bdg bdg-n mono">2026–2027</span>
+        </div>
+        <p class="sub" data-i18n="calSub">أيام الدراسة (الأحد–الخميس)، العطل الرسمية، والمناسبات حسب القرار الوزاري.</p>
+
+        <div class="row-scroll" id="cal-mode-filter">
+          <button class="chip active" data-cmode="all">الكل (الدراسة والعطل)</button>
+          <button class="chip" data-cmode="holidays">العطل المدرسية والمناسبات</button>
+          <button class="chip" data-cmode="study">أيام الدراسة والراحة الأسبوعية</button>
+        </div>
+
+        <div class="frame am" style="margin-bottom:10px">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div>
+              <label style="font-size:.74rem;color:var(--sub);display:block;margin-bottom:3px">موعد بكالوريا 2027 (قابل للتعديل)</label>
+              <input type="date" id="bac-target-date-input" class="mono" onchange="updateBacTargetDate(this.value)" />
+            </div>
+            <div>
+              <label style="font-size:.74rem;color:var(--sub);display:block;margin-bottom:3px">فترة العطلة الشتوية المرجعية</label>
+              <input type="text" id="winter-break-label" oninput="saveCalNotes()" />
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-size:.76rem">
+          <span class="bdg bdg-n">يوم دراسة (الأحد–الخميس)</span>
+          <span class="bdg bdg-l">راحة أسبوعية (الجمعة–السبت)</span>
+          <span class="bdg bdg-c">عطلة مدرسية / مناسبة</span>
+        </div>
+
+        <div id="ministerial-holidays-list" style="margin-bottom:12px"></div>
+        <div id="calendar-months-container" class="cal-month-grid"></div>
+      </div>
+    </section>
+
+    <section id="tab-timer" class="tab">
+      <div class="card">
+        <div class="bac-live-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+            <strong style="font-size:.92rem;color:var(--acc)">⏳ المتبقي لامتحان بكالوريا 2027 (يتحدث كل ثانية)</strong>
+            <span class="bdg bdg-n mono" id="bac-target-date-badge">2027-06-06</span>
+          </div>
+          <div class="bac-units-grid mono">
+            <div class="bac-unit-cell"><div class="bac-unit-num" id="bac-cd-days">000</div><div class="bac-unit-lbl">أيام</div></div>
+            <div class="bac-unit-cell"><div class="bac-unit-num" id="bac-cd-hours">00</div><div class="bac-unit-lbl">ساعات</div></div>
+            <div class="bac-unit-cell"><div class="bac-unit-num" id="bac-cd-mins">00</div><div class="bac-unit-lbl">دقائق</div></div>
+            <div class="bac-unit-cell"><div class="bac-unit-num" id="bac-cd-secs">00</div><div class="bac-unit-lbl">ثوانٍ</div></div>
+          </div>
+        </div>
+
+        <div style="text-align:center">
+          <h2 class="h2" data-i18n="timerTitle">مؤقت التركيز (50/10 و 25/5) والإحصائيات</h2>
+          <div style="display:flex;justify-content:center;gap:7px;margin-top:10px;flex-wrap:wrap">
+            <button class="chip active" id="mode-50" onclick="setTimerMode(50,10)">50 د عمل / 10 د راحة</button>
+            <button class="chip" id="mode-25" onclick="setTimerMode(25,5)">بومودورو 25 / 5</button>
+            <select id="timer-subject-select" class="ctrl-sel">
+              <option value="math">الرياضيات</option><option value="phys">الفيزياء</option><option value="sci">العلوم</option>
+              <option value="hist">الاجتماعيات</option><option value="phil">الفلسفة</option><option value="eng">الإنجليزية</option>
+              <option value="fr">الفرنسية</option><option value="ar">العربية</option><option value="isl">الإسلامية</option>
+            </select>
+          </div>
+          <div id="timer-circle" class="ring">
+            <div id="timer-phase" style="font-size:.78rem;color:var(--acc);font-weight:700">FOCUS</div>
+            <div id="timer-display" class="mono" style="font-size:2.3rem;font-weight:800">50:00</div>
+          </div>
+          <div class="cd-shell"><div id="countdown-blue-bar" class="cd-bar"></div></div>
+          <div id="countdown-pct-label" class="mono" style="font-size:.75rem;color:var(--acc);margin-bottom:9px">100%</div>
+          <div style="display:flex;justify-content:center;gap:7px;flex-wrap:wrap">
+            <button class="btn-a" id="timer-start-btn" onclick="toggleTimer()">ابدأ الجلسة</button>
+            <button class="chip" style="border-radius:9px" onclick="resetTimer()">إعادة ضبط</button>
+            <button class="chip" style="border-radius:9px" onclick="switchPhaseManual()">تبديل</button>
+          </div>
+          <div class="frame em" style="margin-top:11px;font-weight:700;font-size:.84rem" data-i18n="breakRule">
+            📵 أثناء الاستراحة: يُمنع لمس الهاتف أو الانشغال بأي مشتتات رقمية.
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="h2" style="margin-bottom:9px">إحصائيات وقت الدراسة والتوزيع حسب المادة</h3>
+        <div class="kpi-grid" style="margin-bottom:10px">
+          <div class="kpi"><div class="kpi-lbl">الإجمالي</div><div class="kpi-val mono" id="stat-total-mins">0m</div></div>
+          <div class="kpi ok"><div class="kpi-lbl">اليوم المحدد</div><div class="kpi-val mono" id="stat-day-mins">0m</div></div>
+          <div class="kpi in"><div class="kpi-lbl">آخر 7 أيام</div><div class="kpi-val mono" id="stat-week-mins">0m</div></div>
+          <div class="kpi"><div class="kpi-lbl">جلسات مكتملة</div><div class="kpi-val mono" id="stat-sessions-count">0</div></div>
+        </div>
+        <div id="subject-time-breakdown"></div>
+      </div>
+    </section>
+
+    <section id="tab-backup" class="tab">
+      <div class="card">
+        <h2 class="h2" data-i18n="bakTitle">تحديث يومي عبر JSON والنسخ الاحتياطي</h2>
+        <p class="sub">استيراد JSON خاص بيوم محدد يُضاف تحت تاريخه دون مسح السجلات السابقة.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+          <input type="date" id="json-target-date" class="mono" />
+          <button class="btn-a" onclick="importDailyJson()">استيراد JSON لليوم المحدد</button>
+        </div>
+        <textarea id="json-merge-input" rows="4" placeholder='{"tasks":[{"time":"19:00 - 19:50","title":"مهمة اليوم","track":"current","subj":"math"}],"exercises":[],"flashcards":[]}'></textarea>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 9px">
+          <button class="btn-e" onclick="exportFullBackup()">تصدير نسخة JSON</button>
+          <button class="chip" style="border-radius:9px;justify-content:center" onclick="copyBackupText()">نسخ للذاكرة</button>
+        </div>
+        <textarea id="json-restore-input" rows="3" placeholder="الصق نسخة احتياطية كاملة للاستعادة..."></textarea>
+        <button class="chip" style="width:100%;border-radius:9px;justify-content:center;border-color:var(--led-c);color:var(--acc)" onclick="restoreFullBackup()">استعادة النسخة الكاملة</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="dock">
+    <button class="dock-btn active" onclick="switchTab('tab-schedule',this)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>الجدول</span>
+    </button>
+    <button class="dock-btn" onclick="switchTab('tab-exercises',this)">
+      <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>التمارين</span>
+    </button>
+    <button class="dock-btn" onclick="switchTab('tab-flashcards',this)">
+      <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      <span>البطاقات</span>
+    </button>
+    <button class="dock-btn" onclick="switchTab('tab-resources',this)">
+      <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      <span>المراجع</span>
+    </button>
+    <button class="dock-btn" onclick="switchTab('tab-curriculum',this)">
+      <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      <span>البرنامج</span>
+    </button>
+    <button class="dock-btn" onclick="switchTab('tab-bac-archive',this)">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <span>PDF 08–26</span>
+    </button>
+    <button class="dock-btn" onclick="switchTab('tab-calendar',this)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01"/></svg>
+      <span>التقويم</span>
+    </button>
+    <button class="dock-btn" onclick="switchTab('tab-timer',this)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
+      <span>المؤقت</span>
+    </button>
+    <button class="dock-btn" onclick="switchTab('tab-backup',this)">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>JSON</span>
+    </button>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // الصق كود firebaseConfig الخاص بك هنا فقط (PLACE_FIREBASE_CONFIG_HERE)
+    // =========================================================================
+    const firebaseConfig = {
+  apiKey: "AIzaSyCIMsber16V2VAXmT_MFQZfmmZqZC-SREU",
+  authDomain: "kassel-43fb9.firebaseapp.com",
+  projectId: "kassel-43fb9",
+  storageBucket: "kassel-43fb9.firebasestorage.app",
+  messagingSenderId: "666946599649",
+  appId: "1:666946599649:web:12b172b9b5675716c415a0",
+  measurementId: "G-R4T8Z3MMMK"
+};
+
+    let fbAuth = null, fbDb = null, currentCloudUser = null;
+    try {
+      if (typeof firebase !== 'undefined' && firebaseConfig && firebaseConfig.apiKey) {
+        firebase.initializeApp(firebaseConfig);
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+      }
+    } catch (e) { console.warn('Firebase init warning:', e); }
+
+    const STORAGE_KEY = 'bac2027_math_app_v1';
+    const SUBJECT_META = {
+      math:{name:'الرياضيات',coef:7}, phys:{name:'العلوم الفيزيائية',coef:6}, sci:{name:'العلوم الطبيعية',coef:2},
+      ar:{name:'اللغة العربية وآدابها',coef:3}, fr:{name:'اللغة الفرنسية',coef:2}, eng:{name:'اللغة الإنجليزية',coef:2},
+      hist:{name:'التاريخ والجغرافيا',coef:2}, isl:{name:'العلوم الإسلامية',coef:2}, phil:{name:'الفلسفة',coef:2}
+    };
+
+    const ANNUAL_CURRICULUM = [
+      {id:'m1',subj:'math',title:'الدوال العددية (الأسية exp، اللوغاريتمية ln، والتمثيلات البيانية)',details:'النهايات، الاستمرارية، مبرهنة القيم المتوسطة، الاشتقاقية، الوضع النسبي، والمناقشات البيانية (الأفقية، المائلة، الوسيطية، والدورانية).',query:'الدوال الاسية اللوغاريتمية مناقشة بيانية بكالوريا رياضيات'},
+      {id:'m2',subj:'math',title:'الدوال الأصلية وحساب التكامل',details:'الدوال الأصلية وقواعد الحساب، حساب التكامل وخواصه، التكامل بالتجزئة، حساب المساحات المستوية، وحساب حجوم المجسمات الدورانية.',query:'الدوال الاصلية حساب التكامل بالتجزئة بكالوريا رياضيات'},
+      {id:'m3',subj:'math',title:'المتتاليات العددية',details:'الحسابية والهندسية، الاستدلال بالتراجع، رتابة وتقارب متتالية، المتتاليات التراجعية، المساعدة، والمجاميع والجداءات.',query:'المتتاليات العددية الاستدلال بالتراجع بكالوريا رياضيات'},
+      {id:'m4',subj:'math',title:'المعادلات التفاضلية',details:'حل المعادلات التفاضلية من الشكل y\' = ay + b و y\'\' + ω²y = 0 وتطبيقاتها.',query:'المعادلات التفاضلية بكالوريا رياضيات'},
+      {id:'m5',subj:'math',title:'الأعداد المركبة والتحويلات النقطية',details:'الكتابة الجبرية والمثلثية والأسية، الطويلة والعمدة، معادلات الدرجة الثانية في C، الانسحاب، التحاكي، الدوران، التشابه المباشر، ومجموعات النقط.',query:'الاعداد المركبة التحويلات النقطية مجموعات النقط بكالوريا'},
+      {id:'m6',subj:'math',title:'الاحتمالات',details:'الاحتمالات الشرطية، الاستقلال، الاحتمالات الكلية، المتغيرات العشوائية (الأمل، التباين، الانحراف المعياري)، القانون الثنائي والأسي.',query:'الاحتمالات المتغيرات العشوائية بكالوريا رياضيات'},
+      {id:'m7',subj:'math',title:'الحساب في Z',details:'القسمة الإقليدية، الموافقات بترديد n، PGCD، مبرهنتا بيزو وغوص، الأعداد الأولية والتحليل، وتطبيقات التعداد.',query:'الحساب في Z الموافقات بيزو غوص بكالوريا رياضيات'},
+      {id:'m8',subj:'math',title:'الهندسة الفضائية',details:'الجداء السلمي، الشعاعي، والمختلط في الفضاء، المستقيمات والمستويات (التوازي، التعامد، المسافات، والسطوح).',query:'الهندسة الفضائية الجداء السلمي الشعاعي بكالوريا رياضيات'},
+      {id:'p1',subj:'phys',title:'الوحدة 1: المتابعة الزمنية لتحول كيميائي في وسط مائي',details:'أكسدة-إرجاع، طرق المتابعة، سرعة التفاعل، زمن نصف التفاعل t1/2، والعوامل الحركية.',query:'المتابعة الزمنية لتحول كيميائي زمن نصف التفاعل بكالوريا'},
+      {id:'p2',subj:'phys',title:'الوحدة 2: التحولات النووية',details:'النشاط الإشعاعي α, β-, β+, γ، قانون التناقص الإشعاعي، زمن نصف العمر، التأريخ، الكتلة والطاقة، الانشطار والاندماج.',query:'التحولات النووية التناقص الاشعاعي بكالوريا فيزياء'},
+      {id:'p3',subj:'phys',title:'الوحدة 3: دراسة الظواهر الكهربائية',details:'ثنائي القطب RC شحن وتفريغ وثابت الزمن τ، ثنائي القطب RL إقامة وانقطاع التيار وثابت الزمن τ، والاهتزازات الحرة في LC و RLC.',query:'الظواهر الكهربائية RC RL RLC بكالوريا فيزياء'},
+      {id:'p4',subj:'phys',title:'الوحدة 4: تطور جملة كيميائية نحو حالة التوازن',details:'الأحماض والأسس، pH، نسبة التقدم النهائي τf، ثابت الحموضة Ka و pKa، والمعايرة الحمضية-الأساسية.',query:'تطور جملة كيميائية نحو التوازن pH المعايرة بكالوريا'},
+      {id:'p5',subj:'phys',title:'الوحدة 5: تطور جملة ميكانيكية',details:'قوانين نيوتن، السقوط الشاقلي الحقيقي والحر، المستوي المائل والأفقي، حركة الكواكب والأقمار وقوانين كبلر، وحركة القذائف.',query:'تطور جملة ميكانيكية القذيفة السقوط الاقمار بكالوريا'},
+      {id:'p6',subj:'phys',title:'الوحدة 6: الأسترة والإماهة',details:'تفاعلات الأسترة والإماهة، مميزاتها، والتحكم في سرعة ومردود التفاعل.',query:'تفاعلات الاسترة والاماهة بكالوريا فيزياء'},
+      {id:'p7',subj:'phys',title:'الوحدة 7: التطورات المهتزة',details:'النواس المرن، النواس البسيط، وحصيلة الطاقة.',query:'النواس المرن النواس البسيط حصيلة الطاقة بكالوريا'},
+      {id:'s1',subj:'sci',title:'المجال 1 — الوحدة 1: تركيب البروتين',details:'مقر التركيب، أنواع وبنية الـ ARN، الاستنساخ، تعديل الـ ARN الأولي، والترجمة.',query:'تركيب البروتين الاستنساخ الترجمة علوم طبيعية بكالوريا'},
+      {id:'s2',subj:'sci',title:'المجال 1 — الوحدة 2: العلاقة بين بنية ووظيفة البروتين',details:'الأحماض الأمينية والخاصية الأمفوتيرية، مستويات البنية الفراغية، الروابط الكيميائية، تجربة أنفنسن، والتخصص الوظيفي.',query:'بنية ووظيفة البروتين تجربة انفنسن بكالوريا'},
+      {id:'s3',subj:'sci',title:'المجال 1 — الوحدة 3: النشاط الإنزيمي للبروتينات',details:'طبيعة الإنزيم، التكامل البنيوي وتشكّل المعقد ES، سرعة التفاعل، تأثير الحرارة و pH، والمثبطات.',query:'النشاط الانزيمي للبروتينات pH الحرارة بكالوريا'},
+      {id:'s4',subj:'sci',title:'المجال 1 — الوحدة 4: المناعة (الدفاع عن الذات)',details:'الذات واللاذات، مؤشرات CMH/HLA، الاستجابة الخلطية والخلوية، التعاون المناعي، VIH، والتنظيم المناعي.',query:'المناعة الذات واللاذات الخلطية الخلوية بكالوريا'},
+      {id:'s5',subj:'sci',title:'المجال 1 — الوحدة 5: الاتصال العصبي',details:'كمون الراحة وكمون العمل، النقل المشبكي، الإدماج العصبي، المنعكس العضلي، وتأثير المواد الخارجية.',query:'الاتصال العصبي كمون العمل النقل المشبكي بكالوريا'},
+      {id:'s6',subj:'sci',title:'التحولات الطاقوية: التركيب الضوئي والتنفس والتخمر',details:'التركيب الضوئي (المرحلة الكيموضوئية والكيموحيوية)، والتنفس والتخمر (التحلل السكري، كريبس، الفسفرة التأكسدية).',query:'التركيب الضوئي التنفس والتخمر كريبس بكالوريا'},
+      {id:'s7',subj:'sci',title:'التكتونية العامة',details:'الزلازل، الموجات الزلزالية، البنية الداخلية للأرض، وزحزحة القارات وحركة الصفائح.',query:'التكتونية العامة الموجات الزلزالية حركة الصفائح بكالوريا'},
+      {id:'a1',subj:'ar',title:'النصوص الأدبية (الشعر السياسي والمهجر والمنفى والنثر العلمي المتأدب)',details:'الشعر السياسي التحرري والالتزام، المهجر والمنفى، الاجتماعي والرومانسي والشعر الحر، والنثر العلمي المتأدب والمقال.',query:'شعر الالتزام المهجر النثر العلمي المتادب عربية بكالوريا'},
+      {id:'a2',subj:'ar',title:'البلاغة والقواعد والإعراب والعروض والتقويم النقدي',details:'التشبيه، الاستعارة، الكناية، المجاز، المحسنات، إعراب الجمل، العدد، التمييز، الحال، البدل، التوكيد، البحور والقافية.',query:'اعراب الجمل البلاغة العروض عربية بكالوريا'},
+      {id:'f1',subj:'fr',title:'Texte argumentatif, L\'appel, Plaidoyer & Production écrite',details:'Connecteurs logiques, temps des récits/discours, nominalisation, voix passive, discours rapporté, compte rendu objectif/critique.',query:'texte argumentatif appel plaidoyer francais bac algerie'},
+      {id:'e1',subj:'eng',title:'Ancient Civilizations, Ethics in Business, Education & Unit 4',details:'Tenses, Conditionals, Passive voice, Reported speech, Modals, Wishes/Regrets, Linkers, Prefixes/Suffixes, Reading & Writing.',query:'Ethics in Business Ancient Civilizations english bac algerie'},
+      {id:'h1',subj:'hist',title:'التاريخ (1945–1989: الثنائية القطبية، الجزائر، العالم الثالث)',details:'الحرب الباردة والتعايش السلمي والانفراج وتفكك المعسكر الشرقي؛ الحركة الوطنية والثورة التحريرية وبناء الدولة؛ عدم الانحياز وفلسطين.',query:'تاريخ بكالوريا الحرب الباردة الثورة الجزائرية العالم الثالث'},
+      {id:'h2',subj:'hist',title:'الجغرافيا (المبادلات، القوى الاقتصادية الكبرى، التنمية في الجزائر)',details:'التقدم والتخلف، الطاقات والمواد الاستراتيجية، الولايات المتحدة، الاتحاد الأوروبي، شرق وجنوب شرق آسيا، والتنمية في الجزائر.',query:'جغرافيا بكالوريا المبادلات القوى الاقتصادية التنمية في الجزائر'},
+      {id:'i1',subj:'isl',title:'العلوم الإسلامية (العقيدة، المقاصد، المعاملات، القيم)',details:'العقيدة، وسائل القرآن، العقل، مقاصد الشريعة، مساواة المرأة، الوقف، الربا، القيم، الصحة، العمل، الحرية، العلاقات الدولية، الغزو الفكري.',query:'علوم اسلامية بكالوريا مقاصد الشريعة الربا الوقف'},
+      {id:'ph1',subj:'phil',title:'الفلسفة: الإشكاليات المقررة للشعب العلمية والرياضيات',details:'إدراك العالم الخارجي، اللغة والفكر، الشعور واللاشعور، العادة والإرادة، الذاكرة والخيال، والحقيقة.',query:'مقالات فلسفة شعبة رياضيات الادراك اللغة الشعور الحقيقة'}
+    ];
+
+    const MINISTERIAL_HOLIDAYS = [
+      {title:'رأس السنة الميلادية',date:'2027-01-01',type:'عطلة رسمية وطنية'},
+      {title:'يناير (رأس السنة الأمازيغية)',date:'2027-01-12',type:'عطلة رسمية وطنية'},
+      {title:'عيد الفطر المبارك (تقديري حسب الرؤية)',date:'2027-03-10',type:'عطلة دينية (2–3 أيام)'},
+      {title:'العطلة الربيعية (حسب القرار الوزاري)',date:'2027-03-25',type:'عطلة مدرسية (أسبوعان تقريباً)'},
+      {title:'عيد الشغل وعيد الأضحى المبارك',date:'2027-05-01',type:'مناسبات وطنية ودينية'},
+      {title:'انطلاق العطلة الصيفية / الامتحانات الرسمية',date:'2027-06-06',type:'نهاية السنة الدراسية والامتحانات'}
+    ];
+
+    const i18nDict = {
+      ar:{dir:'rtl',appTitle:'منصة المرافقة الأكاديمية',kpiDaily:'إنجاز اليوم المحدد',kpiEx:'التمارين المتقنة',kpiFc:'البطاقات المحفوظة',kpiMins:'دقائق التركيز',schedTitle:'البرنامج اليومي حسب التاريخ',schedSub:'يُحفظ كل يوم بتاريخه دون مسح الأيام السابقة • الأحد–الخميس وعطلة الشتاء.',addTaskBtn:'+ مهمة جديدة',exTitle:'التمارين التطبيقية (منهج Bacevolution)',exSub:'إتقان الأساسيات قبل المركب • عرض معزول الاتجاه عبر KaTeX وحفظ الملاحظات.',fcTitle:'بطاقات الفلاش كارد والمراجعة المتباعدة',resTitle:'مراجع الدروس المنفصلة والمفصلة (جميع المواد)',resSub:'كل درس من البرنامج السنوي في خانة مستقلة مع تفاصيله ورابط المشاهدة.',currTitle:'متابعة البرنامج السنوي الكامل (شعبة رياضيات)',bacTitle:'أرشيف البكالوريا (2008 – 2026) — ملفات PDF',bacSub:'ارفع ملفات PDF للموضوع 1 والموضوع 2 والتصحيح النموذجي لكل سنة ومادة وافتحها محلياً.',calTitle:'تقويم أيام الدراسة والعطل (القرار الوزاري — الجزائر)',calSub:'أيام الدراسة (الأحد–الخميس)، العطل الرسمية، والمناسبات حسب القرار الوزاري.',timerTitle:'مؤقت التركيز (50/10 و 25/5) والإحصائيات',breakRule:'📵 أثناء الاستراحة: يُمنع لمس الهاتف أو الانشغال بأي مشتتات رقمية.',bakTitle:'تحديث يومي عبر JSON والنسخ الاحتياطي'},
+      fr:{dir:'ltr',appTitle:'Plateforme Académique BAC 2027',kpiDaily:'Progrès de la Date',kpiEx:'Exercices Maîtrisés',kpiFc:'Cartes Apprises',kpiMins:'Minutes Focus',schedTitle:'Programme Quotidien par Date',schedSub:'Chaque date conserve ses tâches sans effacer les jours précédents.',addTaskBtn:'+ Nouvelle Tâche',exTitle:'Exercices Pratiques (Bacevolution)',exSub:'Bases avant le complexe • Rendu KaTeX isolé & notes.',fcTitle:'Flashcards & Répétition Espacée',resTitle:'Références de Cours Détaillées (Toutes Matières)',resSub:'Chaque leçon dans un cadre distinct avec détails et lien.',currTitle:'Suivi du Programme Annuel Complet (Série Maths)',bacTitle:'Archives du Baccalauréat (2008 – 2026) — PDF',bacSub:'Importez Sujet 1, Sujet 2 et Corrigé Type en PDF.',calTitle:'Calendrier Scolaire & Congés (Arrêté Ministériel)',calSub:'Jours d’étude (Dim–Jeu), vacances et fêtes officielles.',timerTitle:'Minuteur Focus (50/10 & 25/5) & Statistiques',breakRule:'📵 Pendant la pause : aucun téléphone ni distraction.',bakTitle:'Mise à Jour Quotidienne JSON & Sauvegarde'},
+      en:{dir:'ltr',appTitle:'BAC 2027 Academic Studio',kpiDaily:'Date Progress',kpiEx:'Mastered Drills',kpiFc:'Saved Cards',kpiMins:'Focus Minutes',schedTitle:'Daily Plan by Date',schedSub:'Each date keeps its tasks without wiping past days.',addTaskBtn:'+ New Task',exTitle:'Practice Drills (Bacevolution)',exSub:'Basics first • Direction-isolated KaTeX & saved notes.',fcTitle:'Flashcards & Spaced Repetition',resTitle:'Detailed Lesson References (All Subjects)',resSub:'Each lesson in its own frame with details and search link.',currTitle:'Full Annual Curriculum Tracker (Math Track)',bacTitle:'Baccalaureate Archive (2008 – 2026) — PDF Files',bacSub:'Upload Topic 1, Topic 2, and Model Correction PDFs.',calTitle:'School Days & Holidays Calendar (Ministerial Decree)',calSub:'Study days (Sun–Thu), school breaks, and official holidays.',timerTitle:'Focus Timer (50/10 & 25/5) & Analytics',breakRule:'📵 Break rule: no phone or distractions during breaks.',bakTitle:'Daily JSON Update & Full Backup'}
+    };
+
+    function getTodayISO(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+
+    const defaultData = {
+      lang:'ar', theme:'dark', currentDayMode:'school', selectedDate:getTodayISO(),
+      bacTargetDate:'2027-06-06', winterBreakNote:'من 18 ديسمبر 2026 إلى 04 جانفي 2027 (تقريبي/حسب القرار الوزاري)',
+      tasksByDate:{[getTodayISO()]:[
+        {id:'t_d1',time:'17:30 - 18:10',title:'مراجعة بطاقات خفيفة (علوم / تاريخ / إنجليزية) دون ضغط ذهني ثقيل',track:'light',subj:'sci',done:false},
+        {id:'t_d2',time:'19:00 - 19:50',title:'مسار الاستدراك: ضبط أساسيات النهايات والاشتقاق للدوال الأسية و ln',track:'catchup',subj:'math',done:false},
+        {id:'t_d3',time:'20:00 - 20:50',title:'البرنامج الحالي: حل 3 تمارين تطبيقية في المتتاليات والدوال الأصلية',track:'current',subj:'math',done:false},
+        {id:'t_d4',time:'21:00 - 21:50',title:'فيزياء: اشتقاق المعادلات الزمنية لحركة القذيفة والسقوط الشاقولي',track:'current',subj:'phys',done:false}
+      ]},
+      exercises:[
+        {id:'ex1',topic:'exp_ln',title:'أساسيات الدوال الأسية واللوغاريتمية',statement:'احسب النهايتين التاليتين بدقة:',math:'\\lim_{x \\to +\\infty} \\frac{e^{2x} - 3x}{e^x + 1} \\quad , \\quad \\lim_{x \\to 0^+} x^2 \\ln(x)',solution:'نخرج <span class="ltr-iso">e^x</span> في الكسر الأول فتؤول إلى <span class="ltr-iso">+∞</span>، والثانية تساوي <span class="ltr-iso">0</span>.',mastered:false},
+        {id:'ex2',topic:'seq',title:'المتتاليات والبرهان بالتراجع (Bacevolution)',statement:'لتكن <span class="ltr-iso">(u_n)</span> متتالية حيث <span class="ltr-iso">u_0=0</span> و <span class="ltr-iso">u_{n+1}=\\frac{2u_n+3}{u_n+4}</span>. برهن أن <span class="ltr-iso">0\\le u_n<1</span>.',math:'u_{n+1} - 1 = \\frac{u_n - 1}{u_n + 4}',solution:'محققة من أجل <span class="ltr-iso">n=0</span>، وبالوراثة الفرق مع <span class="ltr-iso">1</span> سالب تماماً.',mastered:false},
+        {id:'ex3',topic:'int',title:'الدوال الأصلية والتكامل',statement:'عين دالة أصلية لـ <span class="ltr-iso">f</span> ثم احسب <span class="ltr-iso">I</span>:',math:'f(x) = \\frac{2x}{x^2 + 1} + e^{-2x} \\quad , \\quad I = \\int_{0}^{1} f(x)\\,dx',solution:'<span class="ltr-iso">F(x)=\\ln(x^2+1)-\\frac{1}{2}e^{-2x}</span> ومنه <span class="ltr-iso">I=\\ln(2)-\\frac{1}{2}e^{-2}+\\frac{1}{2}</span>.',mastered:false},
+        {id:'ex4',topic:'phys',title:'فيزياء: معادلة مسار القذيفة',statement:'استنتج معادلة المسار <span class="ltr-iso">y(x)</span> لقذيفة بسرعة <span class="ltr-iso">v_0</span> وزاوية <span class="ltr-iso">\\alpha</span>:',math:'y(x) = -\\frac{g}{2v_0^2\\cos^2\\alpha}x^2 + (\\tan\\alpha)x',solution:'بالتكامل مرتين للتسارع <span class="ltr-iso">(0,-g)</span> وتعويض <span class="ltr-iso">t=\\frac{x}{v_0\\cos\\alpha}</span>.',mastered:false}
+      ],
+      flashcards:[
+        {id:'fc1',subj:'sci',subjName:'العلوم الطبيعية • البروتينات',q:'كيف تتحدد البنية الفراغية للبروتين؟',a:'بعدد ونوع وترتيب الأحماض الأمينية في مستويات أولية، ثانوية، ثالثية، ورابعية.',mastered:false,intervalDays:1},
+        {id:'fc2',subj:'sci',subjName:'العلوم الطبيعية • الإنزيمات',q:'ما هو التكامل المحفز للإنزيم؟',a:'تغير شكل الموقع الفعال للإنزيم ليصبح متكاملاً مع الركيزة عند اقترابها.',mastered:false,intervalDays:1},
+        {id:'fc3',subj:'hist',subjName:'التاريخ • الحرب الباردة',q:'ما أبرز أسباب الحرب الباردة (1945–1989)؟',a:'الاختلاف الإيديولوجي، زوال الخطر النازي المشترك، السباق نحو النفوذ، وانتشار الشيوعية.',mastered:false,intervalDays:1},
+        {id:'fc4',subj:'phil',subjName:'الفلسفة • الرياضيات',q:'ما أساس اليقين في الرياضيات؟',a:'الاتساق المنطقي والانسجام العقلي انطلاقاً من البديهيات والمسلمات.',mastered:false,intervalDays:1},
+        {id:'fc5',subj:'eng',subjName:'الإنجليزية • Ethics in Business',q:'cheat / corruption',a:'الغش / الفساد • Synonym: deceive / bribery.',mastered:false,intervalDays:1}
+      ],
+      customResources:[], completedLessonIds:['m1'],
+      stats:{focusMinutes:0,completedSessions:0,minutesByDate:{},minutesBySubject:{}}
+    };
+
+    let appState = loadState();
+    let currentCardIndex=0, currentFlashFilter='all', currentExerciseFilter='all', currentResFilter='all', currentCurrFilter='all', currentBacEra='all', currentCalMode='all';
+    let studyDuration=50, breakDuration=10, totalSeconds=3000, secondsLeft=3000, isBreak=false, timerInterval=null, pendingPdfKey=null, pdfDb=null;
+
+    function usernameToEmail(u) {
+      const clean = u.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '_');
+      return clean.includes('@') ? clean : `${clean}@bac2027.app`;
+    }
+
+    function openAuthModal() { document.getElementById('auth-modal').classList.add('open'); }
+    function closeAuthModal() { document.getElementById('auth-modal').classList.remove('open'); }
+
+    async function registerCloudUser() {
+      if (!fbAuth || !fbDb) return showToast('ألصق كود firebaseConfig في الملف أولاً');
+      const u = document.getElementById('auth-username').value.trim();
+      const p = document.getElementById('auth-password').value;
+      if (!u || p.length < 6) return showToast('أدخل اسم مستخدم وكلمة سر (6 أحرف على الأقل)');
+      try {
+        const cred = await fbAuth.createUserWithEmailAndPassword(usernameToEmail(u), p);
+        await fbDb.collection('users').doc(cred.user.uid).set({ username: u, appState, updatedAt: Date.now() });
+        showToast(`تم إنشاء حساب ${u} ومزامنته سحابياً`);
+        closeAuthModal();
+      } catch (err) { showToast('تعذر إنشاء الحساب: ' + (err.message || 'تحقق من الاسم')); }
+    }
+
+    async function loginCloudUser() {
+      if (!fbAuth || !fbDb) return showToast('ألصق كود firebaseConfig في الملف أولاً');
+      const u = document.getElementById('auth-username').value.trim();
+      const p = document.getElementById('auth-password').value;
+      if (!u || !p) return showToast('أدخل اسم المستخدم وكلمة السر');
+      try {
+        await fbAuth.signInWithEmailAndPassword(usernameToEmail(u), p);
+        showToast(`مرحباً ${u}، تم تسجيل الدخول`);
+        closeAuthModal();
+      } catch (err) { showToast('بيانات الدخول غير صحيحة'); }
+    }
+
+    async function logoutCloudUser() {
+      if (fbAuth) await fbAuth.signOut();
+      showToast('تم تسجيل الخروج');
+      closeAuthModal();
+    }
+
+    async function pullFromCloud(uid) {
+      if (!fbDb || !uid) return;
+      try {
+        const snap = await fbDb.collection('users').doc(uid).get();
+        if (snap.exists && snap.data().appState) {
+          appState = Object.assign(JSON.parse(JSON.stringify(defaultData)), snap.data().appState);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          refreshAllViews();
+        } else {
+          await pushToCloud(uid);
+        }
+      } catch (e) { console.warn('Cloud pull error:', e); }
+    }
+
+    async function pushToCloud(uid) {
+      if (!fbDb || !uid) return;
+      try {
+        await fbDb.collection('users').doc(uid).set({ appState, updatedAt: Date.now() }, { merge: true });
+      } catch (e) { console.warn('Cloud push error:', e); }
+    }
+
+    async function syncNowManual() {
+      if (!currentCloudUser) return;
+      await pushToCloud(currentCloudUser.uid);
+      showToast('تمت المزامنة السحابية بنجاح');
+    }
+
+    if (fbAuth) {
+      fbAuth.onAuthStateChanged(async user => {
+        currentCloudUser = user;
+        const statusLine = document.getElementById('sync-status-line');
+        const hdrBtn = document.getElementById('auth-header-btn');
+        const loggedBox = document.getElementById('auth-logged-in-box');
+        const formBox = document.getElementById('auth-form-box');
+        if (user) {
+          const uname = (user.email || '').split('@')[0];
+          statusLine.textContent = `☁️ متصل بالسحابة: ${uname}`;
+          hdrBtn.textContent = `☁️ ${uname}`;
+          loggedBox.style.display = 'block';
+          formBox.style.display = 'none';
+          document.getElementById('active-username-label').textContent = uname;
+          await pullFromCloud(user.uid);
+        } else {
+          statusLine.textContent = '💾 تخزين محلي جاهز • اضغط على الحساب للمزامنة السحابية';
+          hdrBtn.textContent = '👤 حسابي / دخول';
+          loggedBox.style.display = 'none';
+          formBox.style.display = 'block';
+        }
+      });
+    }
+
+    function openPdfDb(){return new Promise((res,rej)=>{if(pdfDb)return res(pdfDb);const r=indexedDB.open('Bac2027PdfArchiveDB',1);r.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains('pdfs'))db.createObjectStore('pdfs',{keyPath:'slotKey'})};r.onsuccess=e=>{pdfDb=e.target.result;res(pdfDb)};r.onerror=e=>rej(e.target.error)})}
+    async function savePdfToDb(k,n,b){const db=await openPdfDb();return new Promise((res,rej)=>{const tx=db.transaction('pdfs','readwrite');tx.objectStore('pdfs').put({slotKey:k,fileName:n,blob:b});tx.oncomplete=res;tx.onerror=e=>rej(e.target.error)})}
+    async function getPdfFromDb(k){const db=await openPdfDb();return new Promise((res,rej)=>{const tx=db.transaction('pdfs','readonly');const r=tx.objectStore('pdfs').get(k);r.onsuccess=()=>res(r.result||null);r.onerror=e=>rej(e.target.error)})}
+    async function deletePdfFromDb(k){const db=await openPdfDb();return new Promise((res,rej)=>{const tx=db.transaction('pdfs','readwrite');tx.objectStore('pdfs').delete(k);tx.oncomplete=res;tx.onerror=e=>rej(e.target.error)})}
+
+    function loadState(){
+      try{
+        const raw=localStorage.getItem(STORAGE_KEY);
+        if(!raw){localStorage.setItem(STORAGE_KEY,JSON.stringify(defaultData));return JSON.parse(JSON.stringify(defaultData))}
+        const m=Object.assign(JSON.parse(JSON.stringify(defaultData)),JSON.parse(raw));
+        if(!m.tasksByDate)m.tasksByDate={}; if(!m.selectedDate)m.selectedDate=getTodayISO();
+        if(!m.bacTargetDate)m.bacTargetDate='2027-06-06';
+        if(!m.stats)m.stats={focusMinutes:0,completedSessions:0,minutesByDate:{},minutesBySubject:{}};
+        if(!m.stats.minutesByDate)m.stats.minutesByDate={}; if(!m.stats.minutesBySubject)m.stats.minutesBySubject={};
+        return m;
+      }catch{return JSON.parse(JSON.stringify(defaultData))}
+    }
+    function saveState(){
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(appState));
+      updateStatsUI();
+      if (currentCloudUser) pushToCloud(currentCloudUser.uid);
+    }
+    function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
+    function toggleBox(id){const el=document.getElementById(id);el.style.display=el.style.display==='none'?'block':'none'}
+
+    function changeLanguage(l){appState.lang=l;saveState();applyLanguageUI()}
+    function applyLanguageUI(){
+      const l=appState.lang||'ar', d=i18nDict[l]||i18nDict.ar;
+      document.documentElement.lang=l; document.documentElement.dir=d.dir; document.getElementById('lang-select').value=l;
+      document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.getAttribute('data-i18n');if(d[k])el.textContent=d[k]});
+    }
+    function changeTheme(t){appState.theme=t;document.body.setAttribute('data-theme',t);document.getElementById('theme-select').value=t;saveState()}
+
+    function switchTab(id,btn){
+      document.querySelectorAll('.tab').forEach(s=>s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.querySelectorAll('.dock-btn').forEach(b=>b.classList.remove('active'));
+      if(btn)btn.classList.add('active');
+      if(id==='tab-bac-archive')renderBacArchive();
+      if(id==='tab-resources')renderResources();
+      if(id==='tab-curriculum')renderCurriculum();
+      if(id==='tab-calendar')renderCalendar();
+      if(id==='tab-timer'){updateStatsUI();tickBacCountdown()}
+      renderMath();
+    }
+
+    function tickBacCountdown(){
+      const targetStr = appState.bacTargetDate || '2027-06-06';
+      document.getElementById('bac-target-date-badge').textContent = targetStr;
+      const [y,m,d] = targetStr.split('-').map(Number);
+      const targetMs = new Date(y, (m||1)-1, d||1, 8, 0, 0).getTime();
+      const diff = Math.max(0, targetMs - Date.now());
+      const days = Math.floor(diff / 86400000);
+      const hours = Math.floor((diff % 86400000) / 3600000);
+      const mins = Math.floor((diff % 3600000) / 60000);
+      const secs = Math.floor((diff % 60000) / 1000);
+      document.getElementById('bac-cd-days').textContent = String(days).padStart(3,'0');
+      document.getElementById('bac-cd-hours').textContent = String(hours).padStart(2,'0');
+      document.getElementById('bac-cd-mins').textContent = String(mins).padStart(2,'0');
+      document.getElementById('bac-cd-secs').textContent = String(secs).padStart(2,'0');
+    }
+
+    function updateBacTargetDate(val){ if(!val)return; appState.bacTargetDate = val; saveState(); tickBacCountdown(); showToast('تم تحديث موعد البكالوريا'); }
+    function saveCalNotes(){ appState.winterBreakNote = document.getElementById('winter-break-label').value; saveState(); }
+
+    document.querySelectorAll('#cal-mode-filter button').forEach(b=>b.addEventListener('click',()=>{
+      document.querySelectorAll('#cal-mode-filter button').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active'); currentCalMode=b.dataset.cmode; renderCalendar();
+    }));
+
+    function isHolidayDate(iso){
+      if(MINISTERIAL_HOLIDAYS.some(h=>h.date===iso))return true;
+      if((iso>='2026-12-19' && iso<='2027-01-03') || (iso>='2027-03-25' && iso<='2027-04-04'))return true;
+      return false;
+    }
+
+    function renderCalendar(){
+      document.getElementById('bac-target-date-input').value = appState.bacTargetDate || '2027-06-06';
+      document.getElementById('winter-break-label').value = appState.winterBreakNote || '';
+      const hList = document.getElementById('ministerial-holidays-list');
+      hList.innerHTML = '';
+      if(currentCalMode === 'all' || currentCalMode === 'holidays'){
+        MINISTERIAL_HOLIDAYS.forEach(h=>{
+          const d=document.createElement('div'); d.className='frame am';
+          d.style.cssText='padding:8px 12px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:.82rem';
+          d.innerHTML=`<div><strong>${h.title}</strong> <span style="color:var(--sub)">— ${h.type}</span></div><span class="mono" style="color:var(--warn);font-weight:700">${h.date}</span>`;
+          hList.appendChild(d);
+        });
+      }
+      const monthsWrap = document.getElementById('calendar-months-container');
+      monthsWrap.innerHTML = '';
+      if(currentCalMode === 'holidays') return;
+
+      const todayISO = getTodayISO();
+      const dowNames = ['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+      const monthsSpec = [
+        {y:2026,m:11,label:'ديسمبر 2026'},{y:2027,m:0,label:'جانفي 2027'},{y:2027,m:1,label:'فيفري 2027'},
+        {y:2027,m:2,label:'مارس 2027'},{y:2027,m:3,label:'أفريل 2027'},{y:2027,m:4,label:'ماي 2027'},{y:2027,m:5,label:'جوان 2027'}
+      ];
+
+      monthsSpec.forEach(ms=>{
+        const mCard=document.createElement('div'); mCard.className='frame';
+        mCard.innerHTML=`<div style="font-weight:800;font-size:.88rem;color:var(--acc);margin-bottom:4px">${ms.label}</div>`;
+        const grid=document.createElement('div'); grid.className='cal-days-7';
+        dowNames.forEach(dn=>{const h=document.createElement('div');h.className='cal-dow';h.textContent=dn;grid.appendChild(h);});
+        const firstDow = new Date(ms.y, ms.m, 1).getDay();
+        const daysInMonth = new Date(ms.y, ms.m+1, 0).getDate();
+        for(let i=0;i<firstDow;i++){grid.appendChild(document.createElement('div'));}
+        for(let day=1;day<=daysInMonth;day++){
+          const dow = new Date(ms.y, ms.m, day).getDay();
+          const iso = `${ms.y}-${String(ms.m+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+          const cell=document.createElement('div');
+          let cls='cal-day study-day';
+          if(isHolidayDate(iso)) cls='cal-day holiday-day';
+          else if(dow===5 || dow===6) cls='cal-day off-day';
+          if(iso===todayISO) cls+=' today-mark';
+          cell.className=cls; cell.textContent=day;
+          cell.onclick=()=>{ appState.selectedDate=iso; saveState(); renderTasks(); switchTab('tab-schedule', document.querySelectorAll('.dock-btn')[0]); };
+          grid.appendChild(cell);
+        }
+        mCard.appendChild(grid); monthsWrap.appendChild(mCard);
+      });
+    }
+
+    function onDateChange(v){appState.selectedDate=v||getTodayISO();if(!appState.tasksByDate[appState.selectedDate])appState.tasksByDate[appState.selectedDate]=[];saveState();renderTasks()}
+    document.querySelectorAll('#day-selector button').forEach(b=>b.addEventListener('click',()=>{
+      document.querySelectorAll('#day-selector button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+      const l=appState.tasksByDate[appState.selectedDate]||[];
+      if(!l.length){
+        if(b.dataset.day==='winter')l.push({id:'w_'+Date.now(),time:'09:00 - 09:50',title:'استدراك مكثف: دالة أسية ولوغاريتمية',track:'catchup',subj:'math',done:false},{id:'w2_'+Date.now(),time:'17:30 - 18:10',title:'مراجعة خفيفة: بطاقات التاريخ والعلوم',track:'light',subj:'hist',done:false});
+        else if(b.dataset.day==='weekend')l.push({id:'e_'+Date.now(),time:'09:30 - 11:00',title:'محاكاة تمرين بكالوريا شامل رياضيات',track:'current',subj:'math',done:false});
+        else l.push(...JSON.parse(JSON.stringify(defaultData.tasksByDate[getTodayISO()]||[])));
+        appState.tasksByDate[appState.selectedDate]=l;
+      }
+      saveState();renderTasks();
+    }));
+
+    function saveTaskForm(){
+      const title=document.getElementById('new-task-title').value.trim(); if(!title)return showToast('اكتب عنوان المهمة');
+      const dt=appState.selectedDate||getTodayISO(); if(!appState.tasksByDate[dt])appState.tasksByDate[dt]=[];
+      appState.tasksByDate[dt].push({id:'t_'+Date.now(),time:document.getElementById('new-task-time').value.trim()||'حصة مرنة',title,track:document.getElementById('new-task-track').value,subj:document.getElementById('new-task-subj').value,done:false});
+      document.getElementById('new-task-title').value='';document.getElementById('add-task-form').style.display='none';saveState();renderTasks();
+    }
+    function toggleTask(id){const t=(appState.tasksByDate[appState.selectedDate]||[]).find(x=>x.id===id);if(t){t.done=!t.done;saveState();renderTasks()}}
+    function editTask(id){const t=(appState.tasksByDate[appState.selectedDate]||[]).find(x=>x.id===id);if(!t)return;const u=prompt('تعديل المهمة:',t.title);if(u&&u.trim()){t.title=u.trim();saveState();renderTasks()}}
+    function deleteTask(id){appState.tasksByDate[appState.selectedDate]=(appState.tasksByDate[appState.selectedDate]||[]).filter(x=>x.id!==id);saveState();renderTasks()}
+
+    function renderTasks(){
+      const dt=appState.selectedDate||getTodayISO(); document.getElementById('schedule-date-picker').value=dt;
+      const list=appState.tasksByDate[dt]||[], box=document.getElementById('tasks-container'); box.innerHTML=''; let done=0;
+      if(!list.length)box.innerHTML='<div class="frame" style="text-align:center;color:var(--sub)">لا توجد مهام لهذا التاريخ بعد.</div>';
+      list.forEach(t=>{
+        if(t.done)done++;
+        const bm={catchup:'<span class="bdg bdg-c">استدراك</span>',current:'<span class="bdg bdg-n">الحالي</span>',light:'<span class="bdg bdg-l">خفيف 17:30</span>'};
+        const tone=t.track==='catchup'?'am':(t.track==='light'?'em':'');
+        const d=document.createElement('div'); d.className=`frame ${tone}`+(t.done?' done':'');
+        d.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px"><div style="display:flex;gap:9px;flex:1" onclick="toggleTask('${t.id}')"><div class="chk">${t.done?'✓':''}</div><div><div style="font-size:.74rem;color:var(--acc);font-weight:700"><span class="mono">${t.time}</span> • ${(SUBJECT_META[t.subj]?.name)||'رياضيات'} ${bm[t.track]||''}</div><div class="t-txt" style="font-size:.9rem">${t.title}</div></div></div><div style="display:flex;gap:4px"><button class="chip" style="padding:3px 7px;border-radius:7px" onclick="editTask('${t.id}')">تعديل</button><button class="btn-del" onclick="deleteTask('${t.id}')">✕</button></div></div>`;
+        box.appendChild(d);
+      });
+      const pct=list.length?Math.round((done/list.length)*100):0;
+      document.getElementById('daily-progress').style.width=pct+'%'; document.getElementById('kpi-daily').textContent=pct+'%';
+    }
+
+    document.querySelectorAll('#exercise-filter button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#exercise-filter button').forEach(x=>x.classList.remove('active'));b.classList.add('active');currentExerciseFilter=b.dataset.topic;renderExercises()}));
+    function addExercise(){
+      const title=document.getElementById('new-ex-title').value.trim(), statement=document.getElementById('new-ex-stmt').value.trim();
+      if(!title||!statement)return showToast('أدخل العنوان والنص');
+      appState.exercises.unshift({id:'ex_'+Date.now(),topic:document.getElementById('new-ex-topic').value,title,statement,math:document.getElementById('new-ex-math').value.trim()||'f(x)=e^x',solution:document.getElementById('new-ex-sol').value.trim()||'ملاحظة محفوظة.',mastered:false});
+      document.getElementById('add-exercise-form').style.display='none';saveState();renderExercises();
+    }
+    function editExerciseNote(id){const ex=appState.exercises.find(x=>x.id===id);if(!ex)return;const n=prompt('ملاحظة الحل:',ex.solution.replace(/<[^>]*>/g,''));if(n&&n.trim()){ex.solution=n.trim();saveState();renderExercises()}}
+    function toggleExerciseMastered(id){const ex=appState.exercises.find(x=>x.id===id);if(ex){ex.mastered=!ex.mastered;saveState();renderExercises()}}
+    function renderExercises(){
+      const c=document.getElementById('exercises-container');c.innerHTML='';
+      const list=currentExerciseFilter==='all'?appState.exercises:appState.exercises.filter(e=>e.topic===currentExerciseFilter);
+      list.forEach(ex=>{
+        const d=document.createElement('div');d.className='card';
+        d.innerHTML=`<div class="card-top"><h3 class="h2">${ex.title}</h3><div style="display:flex;gap:5px"><button class="chip" style="border-radius:8px" onclick="editExerciseNote('${ex.id}')">ملاحظة</button><button class="${ex.mastered?'btn-e':'chip'}" onclick="toggleExerciseMastered('${ex.id}')">${ex.mastered?'متقن ✓':'متقن'}</button></div></div><div class="frame" style="font-size:.88rem">${ex.statement}</div><div class="math-box">$$${ex.math}$$</div><button class="chip" style="width:100%;border-radius:9px;justify-content:center" onclick="document.getElementById('sol-${ex.id}').classList.toggle('open');renderMath()">إظهار / إخفاء الحل</button><div id="sol-${ex.id}" class="sol-box">${ex.solution}</div>`;
+        c.appendChild(d);
+      });
+      renderMath();
+    }
+    function renderMath(){if(typeof renderMathInElement==='function')renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})}
+
+    document.querySelectorAll('#flashcard-filter button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#flashcard-filter button').forEach(x=>x.classList.remove('active'));b.classList.add('active');currentFlashFilter=b.dataset.subj;currentCardIndex=0;renderFlashcardsArea()}));
+    function setFlashView(v){document.getElementById('btn-view-list').classList.toggle('active',v==='list');document.getElementById('btn-view-flip').classList.toggle('active',v==='flip');document.getElementById('fc-list-view').style.display=v==='list'?'block':'none';document.getElementById('fc-flip-view').style.display=v==='flip'?'block':'none';renderFlashcardsArea()}
+    function addFlashcard(){
+      const q=document.getElementById('new-fc-q').value.trim(),a=document.getElementById('new-fc-a').value.trim();if(!q||!a)return showToast('أدخل السؤال والإجابة');
+      const s=document.getElementById('new-fc-subj').value;
+      appState.flashcards.unshift({id:'fc_'+Date.now(),subj:s,subjName:SUBJECT_META[s]?.name||s,q,a,mastered:false,intervalDays:1});
+      document.getElementById('new-fc-q').value='';document.getElementById('new-fc-a').value='';document.getElementById('add-card-form').style.display='none';saveState();renderFlashcardsArea();
+    }
+    function getFilteredFlashcards(){const q=(document.getElementById('fc-search').value||'').toLowerCase();return appState.flashcards.filter(c=>(currentFlashFilter==='all'||c.subj===currentFlashFilter)&&(!q||c.q.toLowerCase().includes(q)||c.a.toLowerCase().includes(q)))}
+    function renderFlashcardsArea(){
+      const list=getFilteredFlashcards(),el=document.getElementById('fc-list-view');el.innerHTML='';
+      list.forEach(c=>{
+        const r=document.createElement('div');r.className='frame'+(c.mastered?' done':'');
+        r.innerHTML=`<div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:.74rem;color:var(--acc);font-weight:700">${c.subjName} • ${c.intervalDays||1}d</span><button class="${c.mastered?'btn-e':'chip'}" style="padding:2px 8px;font-size:.72rem" onclick="toggleFc('${c.id}')">${c.mastered?'✓':'حفظ'}</button></div><div class="frame in" style="font-weight:800;font-size:.9rem;margin-bottom:5px">${c.q}</div><div class="frame em" style="font-size:.85rem;margin-bottom:0">${c.a}</div>`;
+        el.appendChild(r);
+      });
+      const box=document.getElementById('flashcard-box');box.classList.remove('flipped');
+      if(!list.length){document.getElementById('fc-question').textContent='لا توجد بطاقات';document.getElementById('fc-answer').textContent='';return}
+      if(currentCardIndex>=list.length)currentCardIndex=0;const it=list[currentCardIndex];
+      document.getElementById('fc-subject').textContent=`${it.subjName} (${it.intervalDays||1}d)`;document.getElementById('fc-question').textContent=it.q;document.getElementById('fc-answer').textContent=it.a;document.getElementById('fc-counter').textContent=`${currentCardIndex+1} / ${list.length}`;
+    }
+    function toggleFc(id){const c=appState.flashcards.find(x=>x.id===id);if(c){c.mastered=!c.mastered;saveState();renderFlashcardsArea()}}
+    function nextCard(){const l=getFilteredFlashcards();if(l.length){currentCardIndex=(currentCardIndex+1)%l.length;renderFlashcardsArea()}}
+    function rateCard(r){const l=getFilteredFlashcards();if(!l.length)return;const c=l[currentCardIndex];c.intervalDays=r==='again'?1:(r==='good'?3:7);c.mastered=r!=='again';saveState();nextCard()}
+
+    document.querySelectorAll('#res-subject-filter button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#res-subject-filter button').forEach(x=>x.classList.remove('active'));b.classList.add('active');currentResFilter=b.dataset.rsubj;renderResources()}));
+    function addResource(){
+      const title=document.getElementById('res-lesson').value.trim();if(!title)return showToast('أدخل عنوان الدرس');
+      appState.customResources.unshift({id:'cr_'+Date.now(),subj:document.getElementById('res-subj').value,title,teacher:document.getElementById('res-teacher').value.trim()||'مرجع مخصص',details:document.getElementById('res-details').value.trim()||'درس مضاف.',url:document.getElementById('res-url').value.trim()});
+      document.getElementById('add-resource-form').style.display='none';saveState();renderResources();
+    }
+    function renderResources(){
+      const c=document.getElementById('resources-container');c.innerHTML='';
+      const all=[...appState.customResources,...ANNUAL_CURRICULUM.map(x=>({...x,teacher:'البرنامج السنوي — شعبة رياضيات'}))];
+      const list=currentResFilter==='all'?all:all.filter(r=>r.subj===currentResFilter);
+      list.forEach(r=>{
+        const done=appState.completedLessonIds.includes(r.id), sm=SUBJECT_META[r.subj]||{name:r.subj,coef:1};
+        const link=(r.url&&r.url.startsWith('http'))?r.url:'https://www.youtube.com/results?search_query='+encodeURIComponent(r.query||`${r.title} ${sm.name}`);
+        const d=document.createElement('div');d.className='frame'+(done?' done':'');
+        d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:6px"><div style="display:flex;align-items:center;gap:8px;flex:1"><div class="chk" onclick="toggleLessonDone('${r.id}')">${done?'✓':''}</div><div><span class="bdg bdg-n">${sm.name} (معامل ${sm.coef})</span> <strong class="t-txt" style="font-size:.92rem">${r.title}</strong></div></div><a class="btn-a" style="text-decoration:none;padding:5px 10px;font-size:.76rem" target="_blank" rel="noopener" href="${link}">▶ فيديو الدرس</a></div><div class="frame in" style="font-size:.8rem;margin-bottom:5px"><strong>المرجع:</strong> ${r.teacher}</div><div class="frame em" style="font-size:.83rem;margin-bottom:0"><strong>المحاور:</strong> ${r.details}</div>`;
+        c.appendChild(d);
+      });
+    }
+
+    document.querySelectorAll('#curr-subject-filter button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#curr-subject-filter button').forEach(x=>x.classList.remove('active'));b.classList.add('active');currentCurrFilter=b.dataset.csubj;renderCurriculum()}));
+    function toggleLessonDone(id){const i=appState.completedLessonIds.indexOf(id);if(i>=0)appState.completedLessonIds.splice(i,1);else appState.completedLessonIds.push(id);saveState();renderCurriculum();renderResources()}
+    function renderCurriculum(){
+      const tot=ANNUAL_CURRICULUM.length, dn=ANNUAL_CURRICULUM.filter(x=>appState.completedLessonIds.includes(x.id)).length, pct=tot?Math.round((dn/tot)*100):0;
+      document.getElementById('curr-overall-pct').textContent=`${pct}% (${dn}/${tot})`;document.getElementById('curr-overall-bar').style.width=pct+'%';
+      const pw=document.getElementById('curr-subject-progress-list');pw.innerHTML='';
+      Object.keys(SUBJECT_META).forEach(k=>{
+        if(currentCurrFilter!=='all'&&currentCurrFilter!==k)return;
+        const m=SUBJECT_META[k],its=ANNUAL_CURRICULUM.filter(x=>x.subj===k),di=its.filter(x=>appState.completedLessonIds.includes(x.id)).length,p=its.length?Math.round((di/its.length)*100):0;
+        const b=document.createElement('div');b.className='frame';
+        b.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:.84rem;margin-bottom:4px"><strong>${m.name} <span class="bdg bdg-l mono">معامل ${m.coef}</span></strong><span class="mono" style="color:var(--acc)">${p}% (${di}/${its.length})</span></div><div class="p-track" style="margin:0;height:6px"><div class="p-fill" style="width:${p}%"></div></div>`;
+        pw.appendChild(b);
+      });
+      const le=document.getElementById('curriculum-lessons-container');le.innerHTML='';
+      (currentCurrFilter==='all'?ANNUAL_CURRICULUM:ANNUAL_CURRICULUM.filter(x=>x.subj===currentCurrFilter)).forEach(c=>{
+        const done=appState.completedLessonIds.includes(c.id),m=SUBJECT_META[c.subj],card=document.createElement('div');
+        card.className='frame'+(done?' done':'');
+        card.innerHTML=`<div style="display:flex;gap:9px;align-items:flex-start" onclick="toggleLessonDone('${c.id}')"><div class="chk">${done?'✓':''}</div><div><div style="font-size:.74rem;color:var(--acc);font-weight:700">${m.name} • معامل ${m.coef}</div><div class="t-txt" style="font-weight:800;font-size:.91rem">${c.title}</div><div style="font-size:.82rem;color:var(--sub);margin-top:3px">${c.details}</div></div></div>`;
+        le.appendChild(card);
+      });
+    }
+
+    function setBacEra(e,b){currentBacEra=e;document.querySelectorAll('#era-all,#era-recent,#era-mid,#era-early').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');renderBacArchive()}
+    function triggerPdfUpload(k){pendingPdfKey=k;const i=document.getElementById('hidden-pdf-input');i.value='';i.click()}
+    async function handlePdfSelected(ev){const f=ev.target.files?.[0];if(!f||!pendingPdfKey)return;await savePdfToDb(pendingPdfKey,f.name,f);showToast(`تم حفظ ${f.name}`);pendingPdfKey=null;renderBacArchive()}
+    async function openStoredPdf(k){const r=await getPdfFromDb(k);if(!r)return showToast('لا يوجد ملف PDF');const u=URL.createObjectURL(r.blob);window.open(u,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(u),60000)}
+    async function removeStoredPdf(k){await deletePdfFromDb(k);showToast('تم الحذف');renderBacArchive()}
+    async function renderBacArchive(){
+      const st=document.getElementById('bac-stream-select').value,sb=document.getElementById('bac-subject-select').value,c=document.getElementById('bac-archive-container');c.innerHTML='';
+      const yrs=[];for(let y=2026;y>=2008;y--){if(currentBacEra==='recent'&&y<2019)continue;if(currentBacEra==='mid'&&(y<2014||y>2018))continue;if(currentBacEra==='early'&&y>2013)continue;yrs.push(y)}
+      const slots=[{c:'s1',l:'الموضوع 1 (PDF)'},{c:'s2',l:'الموضوع 2 (PDF)'},{c:'corr',l:'التصحيح النموذجي (PDF)'}];
+      for(const yr of yrs){
+        const card=document.createElement('div');card.className='frame';
+        card.innerHTML=`<div style="display:flex;justify-content:space-between;margin-bottom:5px"><strong class="mono" style="color:var(--acc)">BAC ${yr}</strong><span class="bdg bdg-l">${sb}</span></div><div id="sl-${yr}"></div>`;
+        c.appendChild(card);const w=document.getElementById(`sl-${yr}`);
+        for(const s of slots){
+          const k=`${st}__${sb}__${yr}__${s.c}`,ex=await getPdfFromDb(k),d=document.createElement('div');
+          d.className='pdf-slot'+(ex?' up':'');
+          d.innerHTML=ex?`<span style="color:var(--ok);font-weight:700">✓ ${s.l}: ${ex.fileName}</span><div style="display:flex;gap:4px"><button class="btn-a" style="padding:3px 8px;font-size:.72rem" onclick="openStoredPdf('${k}')">فتح</button><button class="chip" style="padding:3px 7px;font-size:.72rem" onclick="triggerPdfUpload('${k}')">تغيير</button><button class="btn-del" onclick="removeStoredPdf('${k}')">✕</button></div>`:`<span>${s.l}</span><button class="chip" style="padding:3px 9px;font-size:.72rem" onclick="triggerPdfUpload('${k}')">+ رفع PDF</button>`;
+          w.appendChild(d);
+        }
+      }
+    }
+
+    function setTimerMode(s,b){pauseTimer();studyDuration=s;breakDuration=b;isBreak=false;totalSeconds=s*60;secondsLeft=totalSeconds;document.getElementById('mode-50').classList.toggle('active',s===50);document.getElementById('mode-25').classList.toggle('active',s===25);updateTimerUI()}
+    function updateTimerUI(){
+      const m=Math.floor(secondsLeft/60),s=secondsLeft%60;
+      document.getElementById('timer-display').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+      document.getElementById('timer-phase').textContent=isBreak?'BREAK (NO PHONE)':'FOCUS';
+      document.getElementById('timer-circle').classList.toggle('brk',isBreak);
+      const pct=totalSeconds>0?Math.max(0,Math.min(100,(secondsLeft/totalSeconds)*100)):0;
+      const bar=document.getElementById('countdown-blue-bar');bar.style.width=pct.toFixed(2)+'%';bar.classList.toggle('brk',isBreak);
+      document.getElementById('countdown-pct-label').textContent=Math.round(pct)+'%';
+    }
+    function toggleTimer(){
+      if(timerInterval){pauseTimer();return}
+      document.getElementById('timer-start-btn').textContent='إيقاف مؤقت';
+      timerInterval=setInterval(()=>{
+        secondsLeft--;
+        if(secondsLeft<=0){
+          clearInterval(timerInterval);timerInterval=null;
+          if(!isBreak){
+            const sb=document.getElementById('timer-subject-select').value||'math',dt=appState.selectedDate||getTodayISO();
+            appState.stats.focusMinutes=(appState.stats.focusMinutes||0)+studyDuration;
+            appState.stats.completedSessions=(appState.stats.completedSessions||0)+1;
+            appState.stats.minutesByDate[dt]=(appState.stats.minutesByDate[dt]||0)+studyDuration;
+            appState.stats.minutesBySubject[sb]=(appState.stats.minutesBySubject[sb]||0)+studyDuration;
+            saveState();isBreak=true;totalSeconds=breakDuration*60;secondsLeft=totalSeconds;showToast('استراحة دون لمس الهاتف!');
+          }else{isBreak=false;totalSeconds=studyDuration*60;secondsLeft=totalSeconds;showToast('عودة للتركيز!')}
+          document.getElementById('timer-start-btn').textContent='ابدأ الجلسة';
+        }
+        updateTimerUI();
+      },1000);
+    }
+    function pauseTimer(){if(timerInterval){clearInterval(timerInterval);timerInterval=null}document.getElementById('timer-start-btn').textContent='استئناف'}
+    function resetTimer(){pauseTimer();totalSeconds=(isBreak?breakDuration:studyDuration)*60;secondsLeft=totalSeconds;document.getElementById('timer-start-btn').textContent='ابدأ الجلسة';updateTimerUI()}
+    function switchPhaseManual(){pauseTimer();isBreak=!isBreak;totalSeconds=(isBreak?breakDuration:studyDuration)*60;secondsLeft=totalSeconds;document.getElementById('timer-start-btn').textContent='ابدأ الجلسة';updateTimerUI()}
+
+    function updateStatsUI(){
+      const tm=appState.stats.focusMinutes||0,dm=appState.stats.minutesByDate[appState.selectedDate||getTodayISO()]||0;
+      let wm=0;const now=new Date();for(let i=0;i<7;i++){const d=new Date(now);d.setDate(now.getDate()-i);wm+=(appState.stats.minutesByDate[`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`]||0)}
+      document.getElementById('kpi-mins').textContent=tm+'m';
+      document.getElementById('kpi-ex').textContent=`${appState.exercises.filter(e=>e.mastered).length}/${appState.exercises.length}`;
+      document.getElementById('kpi-fc').textContent=`${appState.flashcards.filter(c=>c.mastered).length}/${appState.flashcards.length}`;
+      document.getElementById('stat-total-mins').textContent=tm+'m';
+      document.getElementById('stat-day-mins').textContent=dm+'m';
+      document.getElementById('stat-week-mins').textContent=wm+'m';
+      document.getElementById('stat-sessions-count').textContent=appState.stats.completedSessions||0;
+      const bd=document.getElementById('subject-time-breakdown');bd.innerHTML='';
+      Object.keys(SUBJECT_META).forEach(k=>{
+        const m=appState.stats.minutesBySubject[k]||0,r=document.createElement('div');
+        r.className='frame';r.style.cssText='padding:7px 11px;margin-bottom:5px;display:flex;justify-content:space-between;font-size:.83rem';
+        r.innerHTML=`<span>${SUBJECT_META[k].name}</span><strong class="mono" style="color:var(--acc)">${m} min</strong>`;bd.appendChild(r);
+      });
+    }
+
+    function importDailyJson(){
+      const raw=document.getElementById('json-merge-input').value.trim(),dt=document.getElementById('json-target-date').value||appState.selectedDate||getTodayISO();
+      if(!raw)return showToast('الصق JSON أولاً');
+      try{
+        const inc=JSON.parse(raw);let n=0;if(!appState.tasksByDate[dt])appState.tasksByDate[dt]=[];
+        if(Array.isArray(inc.tasks))inc.tasks.forEach(t=>{if(t?.title){appState.tasksByDate[dt].push({id:t.id||'t_'+Date.now()+Math.random(),time:t.time||'حصة مرنة',title:t.title,track:t.track||'current',subj:t.subj||'math',done:Boolean(t.done)});n++}});
+        if(Array.isArray(inc.exercises))inc.exercises.forEach(e=>{if(!appState.exercises.some(x=>x.id===e.id)){appState.exercises.push({...e,id:e.id||'ex_'+Math.random(),mastered:false});n++}});
+        if(Array.isArray(inc.flashcards))inc.flashcards.forEach(f=>{if(!appState.flashcards.some(x=>x.id===f.id)){appState.flashcards.push({...f,id:f.id||'fc_'+Math.random(),mastered:false,intervalDays:1});n++}});
+        appState.selectedDate=dt;saveState();refreshAllViews();document.getElementById('json-merge-input').value='';showToast(`تمت إضافة ${n} عنصر لتاريخ ${dt}`);
+      }catch{showToast('صيغة JSON غير صحيحة')}
+    }
+    function exportFullBackup(){const b=new Blob([JSON.stringify(appState,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=`bac2027_backup_${getTodayISO()}.json`;a.click();URL.revokeObjectURL(u)}
+    function copyBackupText(){navigator.clipboard.writeText(JSON.stringify(appState));showToast('تم النسخ')}
+    function restoreFullBackup(){const r=document.getElementById('json-restore-input').value.trim();if(!r)return;try{const p=JSON.parse(r);appState=Object.assign(JSON.parse(JSON.stringify(defaultData)),p);saveState();refreshAllViews();showToast('تمت الاستعادة')}catch{showToast('خطأ في JSON')}}
+
+    function refreshAllViews(){
+      applyLanguageUI();changeTheme(appState.theme||'dark');renderTasks();renderExercises();renderFlashcardsArea();renderResources();renderCurriculum();renderBacArchive();renderCalendar();updateTimerUI();updateStatsUI();tickBacCountdown();setTimeout(renderMath,300);
+    }
+
+    window.addEventListener('DOMContentLoaded',()=>{
+      document.getElementById('json-target-date').value=appState.selectedDate||getTodayISO();
+      refreshAllViews();
+      setInterval(tickBacCountdown, 1000);
+    });
+  </script>
+</body>
+</html>
